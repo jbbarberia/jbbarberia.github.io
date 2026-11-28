@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070707">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="JB Panel">
+<title>Panel · JB Barbería</title>
+<link rel="icon" href="logo.jpg">
+<link rel="apple-touch-icon" href="logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,600;1,700;1,800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<main class="wrap" style="max-width:620px">
+  <section class="skin panel" aria-label="Panel del barbero">
+    <div class="p-head">
+      <div class="p-brand">
+        <img alt="" src="logo.jpg">
+        <div>
+          <div class="t gold-text">PANEL</div>
+          <div class="rule">del barbero</div>
+        </div>
+      </div>
+      <div class="who-pill" id="whoPill" hidden><span>Atiende <b id="barber"></b></span><button class="ghost" id="logout" type="button">Salir</button></div>
+    </div>
+
+    <!-- PIN -->
+    <div class="box" id="vPin">
+      <div class="pin">
+        <p class="label">Escribe tu PIN</p>
+        <div class="dots" id="dots"><span></span><span></span><span></span><span></span></div>
+        <div class="pad" id="pad"></div>
+        <div class="err" id="pinErr" role="alert"></div>
+      </div>
+    </div>
+
+    <!-- Buscar -->
+    <div class="box" id="vSearch" hidden>
+      <p class="label">Buscar cliente</p>
+      <button class="btn gold" id="scanBtn" type="button">▣ Escanear QR</button>
+      <div id="scanWrap" hidden>
+        <div id="reader" class="reader"></div>
+        <button class="btn" id="scanStop" type="button" style="margin-top:8px;width:100%">Cancelar escaneo</button>
+      </div>
+      <div class="msg bad" id="scanErr" hidden></div>
+      <div class="or">o busca por</div>
+      <input class="search" id="q" type="search" placeholder="JB-0427, 1799 o Juan" autocomplete="off" aria-label="Buscar por ID, teléfono o nombre">
+      <p class="hint">ID, últimos 4 del teléfono o nombre</p>
+      <ul class="results" id="results"></ul>
+    </div>
+
+    <!-- Ficha -->
+    <div class="box" id="vFicha" hidden>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <p class="label">Ficha del cliente</p>
+        <button class="ghost" id="closeFicha" type="button">✕ Cerrar</button>
+      </div>
+      <div class="ficha-top">
+        <div class="avatar" id="fAv"></div>
+        <div style="min-width:0">
+          <div class="nm" id="fName"></div>
+          <div class="meta" id="fMeta"></div>
+        </div>
+      </div>
+      <div class="mini" id="fMini"></div>
+      <div class="facts">
+        <div><small>Sellos</small><b id="fCount"></b></div>
+        <div><small>Último corte</small><b id="fLast"></b></div>
+        <div><small>Cumpleaños</small><b id="fBday"></b></div>
+      </div>
+      <div class="flag free" id="fFree" hidden><span>✂ Tarjeta llena: este corte va gratis</span><button class="btn ok" id="redeemFree" type="button">Canjear gratis</button></div>
+      <div class="flag bday" id="fBdayFlag" hidden><span>Cumple esta semana: corte de regalo</span><button class="btn ok" id="redeemBday" type="button">Canjear regalo</button></div>
+      <div class="warn" id="dupWarn" hidden>
+        <div id="dupMsg"></div>
+        <div class="row">
+          <button class="btn" id="dupYes" type="button" style="border-color:var(--gold);color:var(--gold-hi)">Sí, es otro corte</button>
+          <button class="btn" id="dupNo" type="button">No, fue doble escaneo</button>
+        </div>
+      </div>
+      <div class="msg bad" id="fErr" hidden></div>
+      <button class="btn gold" id="add" type="button">＋ Sumar corte</button>
+      <div class="toast" id="toast" hidden role="status"><span id="toastTxt"></span><button class="btn" id="undo" type="button">Deshacer</button><div class="bar" id="bar"></div></div>
+      <div class="row2">
+        <button class="btn" id="remove" type="button">− Quitar sello</button>
+        <button class="btn" id="histBtn" type="button" aria-expanded="false">Historial</button>
+        <button class="btn" id="shareBtn" type="button" aria-expanded="false">Reenviar</button>
+      </div>
+      <div class="warn" id="confirmRemove" hidden>
+        <div>¿Quitar un sello a <b id="crName"></b>? Úsalo solo para corregir errores.</div>
+        <div class="row">
+          <button class="btn" id="crYes" type="button" style="border-color:var(--warn);color:var(--warn)">Sí, quitar</button>
+          <button class="btn" id="crNo" type="button">Cancelar</button>
+        </div>
+      </div>
+      <div class="share" id="share" hidden>
+        <span>Mensaje con el enlace de su tarjeta:</span>
+        <code id="shareTxt"></code>
+        <div class="row2" style="grid-template-columns:1fr 1fr">
+          <button class="btn" id="copy" type="button" style="min-height:40px;font-size:13px">Copiar mensaje</button>
+          <a class="btn" id="wa" target="_blank" rel="noopener" style="min-height:40px;font-size:13px;text-decoration:none">Abrir WhatsApp</a>
+        </div>
+      </div>
+      <ul class="log" id="log" hidden></ul>
+    </div>
+
+    <div class="box" id="vAjustes" hidden>
+      <div class="setting">
+        <p>Cortes para el gratis<span>Aplica a todas las tarjetas</span></p>
+        <div class="step">
+          <button type="button" id="gMinus" aria-label="Menos cortes">−</button>
+          <output id="goalOut">10</output>
+          <button type="button" id="gPlus" aria-label="Más cortes">+</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="comun.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var ses = null;              // { token, barbero }
+  var ajustes = { cortesParaGratis: 10 };
+  var ficha = null;            // cliente abierto
+  var undoMov = null, toastTimer = null, pin = '', escaner = null, buscando = 0;
+  var TIPOS = { SUMA: '+1 sello', QUITA: '−1 sello quitado', DESHACER: 'Sello deshecho', GRATIS: 'Corte gratis canjeado', CUMPLE: 'Regalo de cumpleaños' };
+
+  /* ---------- sesión ---------- */
+  try { ses = JSON.parse(localStorage.getItem('jbSesion') || 'null'); } catch (e) {}
+  try { ajustes = JSON.parse(localStorage.getItem('jbAjustes') || 'null') || ajustes; } catch (e) {}
+
+  function guardarSesion() {
+    try {
+      if (ses) localStorage.setItem('jbSesion', JSON.stringify(ses)); else localStorage.removeItem('jbSesion');
+      localStorage.setItem('jbAjustes', JSON.stringify(ajustes));
+    } catch (e) {}
+  }
+
+  async function llamar(accion, datos) {
+    var r = await jbApi(accion, Object.assign({ token: ses && ses.token }, datos || {}));
+    if (r.sesionVencida) { salir(); throw new Error(r.error); }
+    return r;
+  }
+
+  function mostrarVistas() {
+    var dentro = !!ses;
+    $('vPin').hidden = dentro;
+    $('vSearch').hidden = !dentro;
+    $('vAjustes').hidden = !dentro;
+    $('whoPill').hidden = !dentro;
+    $('vFicha').hidden = !(dentro && ficha);
+    if (dentro) $('barber').textContent = ses.barbero;
+    $('goalOut').textContent = ajustes.cortesParaGratis;
+  }
+
+  function salir() {
+    ses = null; ficha = null; pin = ''; puntos(); ocultarToast(); pararEscaner();
+    guardarSesion(); mostrarVistas();
+  }
+  $('logout').onclick = salir;
+
+  /* ---------- PIN ---------- */
+  ['1','2','3','4','5','6','7','8','9','','0','⌫'].forEach(function (k) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = k;
+    if (!k) { b.style.visibility = 'hidden'; b.tabIndex = -1; }
+    b.setAttribute('aria-label', k === '⌫' ? 'Borrar' : k);
+    b.onclick = function () { teclear(k); };
+    $('pad').appendChild(b);
+  });
+  document.addEventListener('keydown', function (e) {
+    if ($('vPin').hidden) return;
+    if (/^\d$/.test(e.key)) teclear(e.key);
+    else if (e.key === 'Backspace') teclear('⌫');
+  });
+  function puntos() { var s = $('dots').children; for (var i = 0; i < 4; i++) s[i].className = i < pin.length ? 'on' : ''; }
+  async function teclear(k) {
+    if (!k) return;
+    $('pinErr').textContent = '';
+    if (k === '⌫') pin = pin.slice(0, -1); else if (pin.length < 4) pin += k;
+    puntos();
+    if (pin.length < 4) return;
+    var intento = pin;
+    $('pinErr').textContent = 'Revisando…';
+    try {
+      var r = await jbApi('entrar', { pin: intento, dispositivo: jbDispositivo() });
+      if (!r.ok) throw new Error(r.error);
+      ses = { token: r.token, barbero: r.barbero };
+      ajustes = r.ajustes || ajustes;
+      guardarSesion(); $('pinErr').textContent = ''; pin = ''; puntos(); mostrarVistas();
+    } catch (err) {
+      $('pinErr').textContent = err.message; pin = ''; setTimeout(puntos, 250);
+    }
+  }
+
+  /* ---------- escáner ---------- */
+  function leerQR(texto) {
+    try {
+      var u = new URL(texto);
+      var id = (u.searchParams.get('id') || '').toUpperCase(), k = u.searchParams.get('k') || '';
+      if (id && k) return { id: id, clave: k };
+    } catch (e) {}
+    var m = String(texto).match(/JB-\d{3,}/i);
+    return m ? { id: m[0].toUpperCase() } : null;
+  }
+
+  $('scanBtn').onclick = async function () {
+    $('scanErr').hidden = true;
+    if (!window.Html5Qrcode) { mostrarScanErr('No cargó el lector de QR. Revisa tu internet.'); return; }
+    $('scanWrap').hidden = false; $('scanBtn').hidden = true;
+    escaner = new Html5Qrcode('reader');
+    try {
+      await escaner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 230, height: 230 } }, async function (texto) {
+        var datos = leerQR(texto);
+        await pararEscaner();
+        if (!datos) { mostrarScanErr('Ese QR no es de una tarjeta de JB Barbería.'); return; }
+        if (navigator.vibrate) navigator.vibrate(80);
+        abrirFicha(datos.id, datos.clave);
+      });
+    } catch (err) {
+      await pararEscaner();
+      mostrarScanErr('No se pudo usar la cámara. Revisa que le diste permiso a este sitio, o busca al cliente por ID o teléfono.');
+    }
+  };
+  $('scanStop').onclick = pararEscaner;
+  async function pararEscaner() {
+    if (escaner) { try { await escaner.stop(); } catch (e) {} try { escaner.clear(); } catch (e) {} escaner = null; }
+    $('scanWrap').hidden = true; $('scanBtn').hidden = false;
+  }
+  function mostrarScanErr(t) { $('scanErr').textContent = t; $('scanErr').hidden = false; }
+
+  /* ---------- búsqueda ---------- */
+  var tBusca = null;
+  $('q').addEventListener('input', function () {
+    clearTimeout(tBusca);
+    var v = this.value.trim();
+    if (v.length < 2) { $('results').innerHTML = ''; return; }
+    tBusca = setTimeout(function () { buscar(v); }, 300);
+  });
+  async function buscar(v) {
+    var mio = ++buscando;
+    $('results').innerHTML = '<li class="none">Buscando…</li>';
+    try {
+      var r = await llamar('buscar', { q: v });
+      if (mio !== buscando) return;
+      if (!r.ok) throw new Error(r.error);
+      var ul = $('results'); ul.innerHTML = '';
+      if (!r.resultados.length) { ul.innerHTML = '<li class="none">Nadie coincide. Revisa el ID o prueba con el teléfono.</li>'; return; }
+      r.resultados.forEach(function (c) {
+        var li = document.createElement('li'), b = document.createElement('button'); b.type = 'button';
+        b.innerHTML = '<span>' + jbEsc(c.nombre) + ' <small>· ' + jbEsc(c.id) + ' · ···' + jbEsc(c.tel4) + '</small></span><span class="n">' + c.sellos + '/' + c.meta + '</span>';
+        b.onclick = function () { abrirFicha(c.id); };
+        li.appendChild(b); ul.appendChild(li);
+      });
+    } catch (err) {
+      if (mio === buscando) $('results').innerHTML = '<li class="none">' + jbEsc(err.message) + '</li>';
+    }
+  }
+
+  /* ---------- ficha ---------- */
+  async function abrirFicha(id, clave) {
+    ocultarToast(); cerrarExtras();
+    $('vFicha').hidden = false; $('fName').textContent = 'Cargando…'; $('fMeta').textContent = '';
+    try {
+      var r = await llamar('ficha', { id: id, clave: clave });
+      if (!r.ok) throw new Error(r.error);
+      ficha = r.ficha; pintarFicha();
+      $('vFicha').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (err) {
+      ficha = null; $('vFicha').hidden = true; mostrarScanErr(err.message);
+    }
+  }
+
+  function iniciales(n) { return String(n).split(/\s+/).map(function (w) { return w[0] || ''; }).join('').slice(0, 2).toUpperCase(); }
+
+  function pintarFicha(nuevo) {
+    var f = ficha; if (!f) { mostrarVistas(); return; }
+    $('vFicha').hidden = false;
+    $('fAv').textContent = iniciales(f.nombre);
+    $('fName').textContent = f.nombre;
+    $('fMeta').textContent = f.id + ' · tel. ···' + f.tel4 + (f.gratisCanjeados ? ' · ' + f.gratisCanjeados + ' gratis canjeados' : '');
+    $('fCount').textContent = f.sellos + ' / ' + f.meta;
+    $('fLast').textContent = jbHace(f.ultimoCorte);
+    $('fBday').textContent = jbFechaCorta(f.nacimiento);
+    var m = $('fMini'); m.innerHTML = ''; m.style.gridTemplateColumns = 'repeat(' + f.meta + ',minmax(0,1fr))';
+    for (var i = 1; i <= f.meta; i++) { var s = document.createElement('span'); s.className = (i <= f.sellos ? 'd' : 'p') + (i === nuevo ? ' pop' : ''); m.appendChild(s); }
+    $('fFree').hidden = !f.gratisListo;
+    $('fBdayFlag').hidden = !f.cumpleEstaSemana;
+    $('add').hidden = f.gratisListo;
+    var enlace = jbEnlaceTarjeta(f.id, f.clave);
+    var msj = 'Hola ' + f.nombre.split(' ')[0] + ', aquí está tu tarjeta de JB Barbería: ' + enlace;
+    $('shareTxt').textContent = msj;
+    $('wa').href = 'https://wa.me/52' + f.telefono + '?text=' + encodeURIComponent(msj);
+    var log = $('log'); log.innerHTML = '';
+    if (!f.historial.length) log.innerHTML = '<li class="empty">Todavía no tiene movimientos.</li>';
+    f.historial.forEach(function (h) {
+      var d = new Date(h.fecha);
+      var li = document.createElement('li');
+      var cls = h.tipo === 'SUMA' ? 'plus' : (h.tipo === 'GRATIS' || h.tipo === 'CUMPLE') ? 'free' : 'minus';
+      li.innerHTML = '<span class="' + cls + '">' + (TIPOS[h.tipo] || h.tipo) + ' · ' + jbEsc(h.barbero) + '</span><time>' +
+        d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) + '</time>';
+      log.appendChild(li);
+    });
+  }
+
+  function cerrarExtras() {
+    ['dupWarn', 'fErr', 'share', 'log', 'confirmRemove'].forEach(function (k) { $(k).hidden = true; });
+    $('histBtn').setAttribute('aria-expanded', 'false'); $('shareBtn').setAttribute('aria-expanded', 'false');
+  }
+  $('closeFicha').onclick = function () { ficha = null; ocultarToast(); cerrarExtras(); mostrarVistas(); };
+
+  function errorFicha(t) { $('fErr').textContent = t; $('fErr').hidden = false; }
+
+  async function accion(nombre, datos, btn) {
+    $('fErr').hidden = true;
+    if (btn) btn.disabled = true;
+    try {
+      var r = await llamar(nombre, Object.assign({ id: ficha.id }, datos || {}));
+      return r;
+    } catch (err) { errorFicha(err.message); return null; }
+    finally { if (btn) btn.disabled = false; }
+  }
+
+  async function sumar(forzar) {
+    $('dupWarn').hidden = true;
+    var r = await accion('sumar', { forzar: !!forzar }, $('add'));
+    if (!r) return;
+    if (r.posibleDuplicado) {
+      $('dupMsg').textContent = 'A ' + ficha.nombre.split(' ')[0] + ' se le sumó un sello hace ' + r.minutos + ' min. ¿Es otro corte o se escaneó dos veces?';
+      $('dupWarn').hidden = false; return;
+    }
+    if (!r.ok) { errorFicha(r.error); return; }
+    ficha = r.ficha; pintarFicha(ficha.sellos);
+    if (navigator.vibrate) navigator.vibrate(40);
+    mostrarToast('✓ Sello ' + ficha.sellos + ' para ' + ficha.nombre.split(' ')[0] + ' · por ' + ses.barbero, r.movId);
+  }
+  $('add').onclick = function () { sumar(false); };
+  $('dupYes').onclick = function () { sumar(true); };
+  $('dupNo').onclick = function () { $('dupWarn').hidden = true; };
+
+  function mostrarToast(texto, movId) {
+    undoMov = movId; $('toastTxt').textContent = texto; $('toast').hidden = false;
+    var bar = $('bar'); bar.style.transition = 'none'; bar.style.width = '100%';
+    requestAnimationFrame(function () { requestAnimationFrame(function () { bar.style.transition = 'width 10s linear'; bar.style.width = '0%'; }); });
+    clearTimeout(toastTimer); toastTimer = setTimeout(ocultarToast, 10000);
+  }
+  function ocultarToast() { $('toast').hidden = true; clearTimeout(toastTimer); undoMov = null; }
+
+  $('undo').onclick = async function () {
+    if (!undoMov) return;
+    var mov = undoMov; ocultarToast();
+    var r = await accion('deshacer', { movId: mov });
+    if (r && r.ok) { ficha = r.ficha; pintarFicha(); } else if (r) errorFicha(r.error);
+  };
+
+  $('remove').onclick = function () { $('crName').textContent = ficha.nombre; $('confirmRemove').hidden = false; };
+  $('crNo').onclick = function () { $('confirmRemove').hidden = true; };
+  $('crYes').onclick = async function () {
+    $('confirmRemove').hidden = true; ocultarToast();
+    var r = await accion('quitar', {}, $('crYes'));
+    if (r && r.ok) { ficha = r.ficha; pintarFicha(); } else if (r) errorFicha(r.error);
+  };
+  $('redeemFree').onclick = async function () {
+    ocultarToast();
+    var r = await accion('canjearGratis', {}, this);
+    if (r && r.ok) { ficha = r.ficha; pintarFicha(); mostrarToast('✓ Corte gratis canjeado. La tarjeta empieza de nuevo.', null); $('undo').hidden = true; setTimeout(function () { $('undo').hidden = false; }, 10000); }
+    else if (r) errorFicha(r.error);
+  };
+  $('redeemBday').onclick = async function () {
+    var r = await accion('canjearCumple', {}, this);
+    if (r && r.ok) { ficha = r.ficha; pintarFicha(); } else if (r) errorFicha(r.error);
+  };
+
+  $('histBtn').onclick = function () { var l = $('log'); l.hidden = !l.hidden; this.setAttribute('aria-expanded', String(!l.hidden)); };
+  $('shareBtn').onclick = function () { var s = $('share'); s.hidden = !s.hidden; this.setAttribute('aria-expanded', String(!s.hidden)); };
+  $('copy').onclick = function () {
+    var b = this, txt = $('shareTxt').textContent;
+    function ok() { b.textContent = 'Copiado'; setTimeout(function () { b.textContent = 'Copiar mensaje'; }, 1500); }
+    function sel() { var r = document.createRange(); r.selectNodeContents($('shareTxt')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Texto seleccionado'; }
+    try { navigator.clipboard.writeText(txt).then(ok, sel); } catch (e) { sel(); }
+  };
+
+  /* ---------- ajustes ---------- */
+  async function cambiarMeta(n) {
+    if (n < 3 || n > 20) return;
+    try {
+      var r = await llamar('ajustes', { cortesParaGratis: n });
+      if (!r.ok) throw new Error(r.error);
+      ajustes = r.ajustes; guardarSesion(); $('goalOut').textContent = ajustes.cortesParaGratis;
+      if (ficha) abrirFicha(ficha.id);
+    } catch (err) { alertaBreve(err.message); }
+  }
+  function alertaBreve(t) { mostrarScanErr(t); }
+  $('gMinus').onclick = function () { cambiarMeta(ajustes.cortesParaGratis - 1); };
+  $('gPlus').onclick = function () { cambiarMeta(ajustes.cortesParaGratis + 1); };
+
+  mostrarVistas();
+})();
+</script>
+</body>
+</html>

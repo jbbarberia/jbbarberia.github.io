@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070707">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="JB Barbería">
+<title>Mi tarjeta · JB Barbería</title>
+<link rel="icon" href="logo.jpg">
+<link rel="apple-touch-icon" href="logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,600;1,700;1,800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<main class="wrap">
+  <section class="skin card" aria-label="Tarjeta de lealtad">
+    <div class="card-top">
+      <img class="logo" src="logo.jpg" alt="JB Barbería">
+      <div class="title">
+        <span class="t1">TARJETA DE</span>
+        <span class="t2 gold-text">LEALTAD</span>
+        <span class="rule">Cortes que dan estilo</span>
+      </div>
+    </div>
+    <div class="ribbon free" id="rFree" hidden>✂ Tu siguiente corte es gratis</div>
+    <div class="ribbon bday" id="rBday" hidden>Feliz cumpleaños · tienes un corte de regalo</div>
+    <div class="stamps" id="stamps"><div class="spinner" style="grid-column:1/-1;margin:24px auto"></div></div>
+    <div class="card-foot">
+      <div class="promo">¡Acumula <span id="goalTxt">10</span> cortes y obtén tu <b>corte gratis!</b></div>
+      <div class="who">
+        <div class="who-txt">
+          <strong id="cName">Cargando…</strong>
+          <span id="cId"></span><br>
+          <span class="count" id="cCount"></span>
+        </div>
+        <div class="qr" id="qr" aria-label="Tu código QR"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="msg bad" id="error" hidden></div>
+
+  <div class="tip">
+    <span aria-hidden="true" style="color:var(--gold);font-size:18px;line-height:1">★</span>
+    <span>Enséñale este QR a tu barbero después de cada corte. Para tenerla siempre a la mano, agrégala a tu pantalla de inicio: en iPhone toca Compartir y "Agregar a inicio"; en Android, el menú ⋮ y "Agregar a la pantalla principal".</span>
+  </div>
+  <p class="center small" style="margin:0"><button class="link" id="refrescar" type="button">Actualizar mis sellos</button></p>
+  <p class="center small" style="margin:0">¿No es tu tarjeta? <button class="link" id="noSoyYo" type="button">Usar otra tarjeta en este celular</button></p>
+</main>
+
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="comun.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var p = new URLSearchParams(location.search);
+  var id = (p.get('id') || '').toUpperCase();
+  var clave = p.get('k') || '';
+  var ultimo = null;
+
+  if (!id || !clave) {
+    $('error').hidden = false;
+    $('error').innerHTML = 'Este enlace está incompleto. <a href="index.html#nueva" style="color:inherit">Regístrate o recupera tu tarjeta</a>.';
+    $('stamps').innerHTML = '';
+    $('cName').textContent = '—';
+    return;
+  }
+  try { localStorage.setItem('jbTarjeta', JSON.stringify({ id: id, clave: clave })); } catch (e) {}
+
+  // El QR lleva el mismo enlace de esta tarjeta; el panel del barbero lo lee.
+  new QRCode($('qr'), { text: jbEnlaceTarjeta(id, clave), width: 160, height: 160, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+
+  async function cargar() {
+    try {
+      var r = await jbApi('tarjeta', { id: id, clave: clave });
+      if (!r.ok) throw new Error(r.error);
+      var t = r.tarjeta;
+      var nuevo = (ultimo !== null && t.sellos > ultimo) ? t.sellos : 0;
+      ultimo = t.sellos;
+      $('error').hidden = true;
+      $('cName').textContent = t.nombre;
+      $('cId').textContent = 'ID ' + t.id;
+      $('cCount').textContent = t.sellos + ' de ' + t.meta + ' cortes';
+      $('goalTxt').textContent = t.meta;
+      $('rFree').hidden = !t.gratisListo;
+      $('rBday').hidden = !t.cumpleEstaSemana;
+      jbSellos($('stamps'), t.sellos, t.meta, nuevo);
+    } catch (err) {
+      $('error').textContent = err.message;
+      $('error').hidden = false;
+      if (ultimo === null) $('stamps').innerHTML = '';
+    }
+  }
+
+  $('refrescar').onclick = cargar;
+  $('noSoyYo').onclick = function () {
+    try { localStorage.removeItem('jbTarjeta'); } catch (e) {}
+    location.href = 'index.html#nueva';
+  };
+  // Se actualiza sola al volver a la pantalla y cada 20 s mientras está abierta (así ve el sello nuevo al momento).
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) cargar(); });
+  setInterval(function () { if (!document.hidden) cargar(); }, 20000);
+  cargar();
+})();
+</script>
+</body>
+</html>
